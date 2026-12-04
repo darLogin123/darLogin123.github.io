@@ -41,7 +41,7 @@
         .btn-reset { background-color: #ffffff; color: #333; }
         .workspace {
             display: grid;
-            grid-template-columns: 260px 1fr 420px;
+            grid-template-columns: 270px 1fr 420px;
             flex: 1;
             gap: 10px;
             padding: 10px;
@@ -56,39 +56,74 @@
             flex-direction: column;
             overflow-y: auto;
         }
-        h3 { font-size: 1rem; margin-bottom: 12px; color: #475569; }
+        h3 { font-size: 1rem; margin-bottom: 10px; color: #475569; }
+        .hint { font-size: 0.8rem; color: #64748b; margin-bottom: 10px; }
         .category { font-size: 0.8rem; font-weight: bold; color: #64748b; margin: 10px 0 5px; }
+
         .block {
-            padding: 10px 14px;
+            padding: 9px 12px;
             border-radius: 6px;
             color: white;
             font-weight: bold;
             font-size: 0.9rem;
             margin-bottom: 6px;
-            cursor: pointer;
+            cursor: grab;
             user-select: none;
             box-shadow: 0 2px 0 rgba(0,0,0,0.2);
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 6px;
         }
-        .block:hover { filter: brightness(1.08); }
+        .block:active { cursor: grabbing; }
+        .block:hover { filter: brightness(1.06); }
+        .block.dragging { opacity: 0.45; }
+
         .event   { background-color: #ffbf00; color: #333; border-radius: 16px 16px 6px 6px; }
         .motion  { background-color: #4c97ff; }
         .looks   { background-color: #9966ff; }
         .control { background-color: #ffab19; }
-        .area-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+        .val-input {
+            width: 56px;
+            padding: 2px 6px;
+            border: none;
+            border-radius: 999px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: #222;
+            background: rgba(255, 255, 255, 0.92);
+        }
+        .val-input.text-input { width: 84px; }
+
+        .area-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
         .btn-clear { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
+
         .script-list {
             flex: 1;
             background-color: #f8fafc;
             border: 2px dashed #cbd5e1;
             border-radius: 8px;
             padding: 15px;
+            transition: border-color 0.15s, background-color 0.15s;
         }
-        .script-list .block { margin-bottom: 4px; max-width: 300px; }
+        .script-list.drag-over {
+            border-color: #4c97ff;
+            background-color: #eff6ff;
+        }
+        .script-list .block { max-width: 340px; }
         .block-active { outline: 3px solid #fde047; box-shadow: 0 0 12px #fde047; }
-        .delete-btn { background: rgba(0,0,0,0.25); border: none; color: white; border-radius: 4px; padding: 2px 6px; cursor: pointer; }
+        .delete-btn {
+            background: rgba(0,0,0,0.25);
+            border: none;
+            color: white;
+            border-radius: 4px;
+            padding: 2px 6px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
         .stage {
             width: 100%;
             height: 320px;
@@ -97,7 +132,7 @@
             border-radius: 8px;
             position: relative;
             overflow: hidden;
-            background-image: 
+            background-image:
                 linear-gradient(to right, #f1f5f9 1px, transparent 1px),
                 linear-gradient(to bottom, #f1f5f9 1px, transparent 1px);
             background-size: 20px 20px;
@@ -139,20 +174,54 @@
 
     <main class="workspace">
         <aside class="palette">
-            <h3>積木清單 (點擊加入)</h3>
+            <h3>積木清單</h3>
+            <p class="hint">拖曳積木到右邊腳本區，或直接點擊加入。</p>
+
             <div class="category">事件 (Events)</div>
-            <div class="block event" data-type="start">當 ⚑ 被點擊</div>
+            <div class="block event" draggable="true" data-type="start">
+                <span>當 ⚑ 被點擊</span>
+            </div>
+
             <div class="category">動作 (Motion)</div>
-            <div class="block motion" data-type="move" data-val="30">移動 30 點</div>
-            <div class="block motion" data-type="turnRight" data-val="45">右轉 ↻ 45 度</div>
-            <div class="block motion" data-type="turnLeft" data-val="45">左轉 ↺ 45 度</div>
-            <div class="block motion" data-type="gotoCenter">定位到 x:0 y:0</div>
+            <div class="block motion" draggable="true" data-type="move">
+                <span>移動</span>
+                <input class="val-input" type="number" value="40">
+                <span>點</span>
+            </div>
+            <div class="block motion" draggable="true" data-type="turnRight">
+                <span>右轉 ↻</span>
+                <input class="val-input" type="number" value="90">
+                <span>度</span>
+            </div>
+            <div class="block motion" draggable="true" data-type="turnLeft">
+                <span>左轉 ↺</span>
+                <input class="val-input" type="number" value="90">
+                <span>度</span>
+            </div>
+            <div class="block motion" draggable="true" data-type="gotoCenter">
+                <span>定位到 x:0 y:0</span>
+            </div>
+
             <div class="category">外觀 (Looks)</div>
-            <div class="block looks" data-type="say" data-val="你好！">說出「你好！」</div>
-            <div class="block looks" data-type="clearSay">隱藏對話框</div>
+            <div class="block looks" draggable="true" data-type="say">
+                <span>說出</span>
+                <input class="val-input text-input" type="text" value="你好！">
+            </div>
+            <div class="block looks" draggable="true" data-type="clearSay">
+                <span>隱藏對話框</span>
+            </div>
+
             <div class="category">控制 (Control)</div>
-            <div class="block control" data-type="wait" data-val="1">等待 1 秒</div>
-            <div class="block control" data-type="repeat" data-val="4">重複 4 次 (以下積木)</div>
+            <div class="block control" draggable="true" data-type="wait">
+                <span>等待</span>
+                <input class="val-input" type="number" step="0.1" value="0.5">
+                <span>秒</span>
+            </div>
+            <div class="block control" draggable="true" data-type="repeat">
+                <span>重複</span>
+                <input class="val-input" type="number" value="4">
+                <span>次 (以下積木)</span>
+            </div>
         </aside>
 
         <section class="script-area">
@@ -160,6 +229,7 @@
                 <h3>程式腳本區</h3>
                 <button id="clear-script" class="btn-clear">清空積木</button>
             </div>
+            <p class="hint">在腳本區內也能上下拖曳調整積木順序。</p>
             <div id="script-list" class="script-list"></div>
         </section>
 
@@ -180,28 +250,126 @@
         const sprite = document.getElementById('sprite');
         const speechBubble = document.getElementById('speech-bubble');
         const statusBar = document.getElementById('status-bar');
+
         let state = { x: 0, y: 0, direction: 90 };
         let isRunning = false;
+        let draggedPaletteBlock = null;
+        let draggedScriptBlock = null;
 
+        // 防止輸入框被當成拖曳或點擊新增
+        function bindInputEvents(block) {
+            block.querySelectorAll('input').forEach(input => {
+                input.addEventListener('mousedown', e => e.stopPropagation());
+                input.addEventListener('click', e => e.stopPropagation());
+                input.addEventListener('dragstart', e => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                });
+            });
+        }
+
+        // 建立腳本區用的積木複本
+        function createScriptBlock(sourceBlock) {
+            const clone = sourceBlock.cloneNode(true);
+            clone.classList.remove('dragging');
+            clone.setAttribute('draggable', 'true');
+
+            // 同步輸入框的值
+            const srcInputs = sourceBlock.querySelectorAll('input');
+            const dstInputs = clone.querySelectorAll('input');
+            srcInputs.forEach((inp, idx) => {
+                if (dstInputs[idx]) dstInputs[idx].value = inp.value;
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.textContent = '✕';
+            delBtn.className = 'delete-btn';
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                clone.remove();
+            };
+            clone.appendChild(delBtn);
+
+            bindInputEvents(clone);
+            attachScriptBlockDrag(clone);
+            return clone;
+        }
+
+        // 腳本區內積木上下拖曳排序
+        function attachScriptBlockDrag(block) {
+            block.addEventListener('dragstart', (e) => {
+                draggedPaletteBlock = null;
+                draggedScriptBlock = block;
+                block.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            block.addEventListener('dragend', () => {
+                block.classList.remove('dragging');
+                draggedScriptBlock = null;
+            });
+
+            block.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                if (!draggedScriptBlock || draggedScriptBlock === block) return;
+                const rect = block.getBoundingClientRect();
+                const before = e.clientY < rect.top + rect.height / 2;
+                scriptList.insertBefore(draggedScriptBlock, before ? block : block.nextSibling);
+            });
+        }
+
+        // 左側積木庫設定拖曳與點擊加入
         document.querySelectorAll('.palette .block').forEach(block => {
+            bindInputEvents(block);
+
+            block.addEventListener('dragstart', (e) => {
+                draggedScriptBlock = null;
+                draggedPaletteBlock = block;
+                block.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'copy';
+            });
+
+            block.addEventListener('dragend', () => {
+                block.classList.remove('dragging');
+                draggedPaletteBlock = null;
+            });
+
             block.addEventListener('click', () => {
-                const clone = block.cloneNode(true);
-                const delBtn = document.createElement('button');
-                delBtn.textContent = '✕';
-                delBtn.className = 'delete-btn';
-                delBtn.onclick = (e) => { e.stopPropagation(); clone.remove(); };
-                clone.appendChild(delBtn);
-                scriptList.appendChild(clone);
+                scriptList.appendChild(createScriptBlock(block));
             });
         });
 
-        document.getElementById('clear-script').addEventListener('click', () => { isRunning = false; scriptList.innerHTML = ''; });
+        // 腳本區接收從左側拖進來的積木
+        scriptList.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            scriptList.classList.add('drag-over');
+        });
+
+        scriptList.addEventListener('dragleave', () => {
+            scriptList.classList.remove('drag-over');
+        });
+
+        scriptList.addEventListener('drop', (e) => {
+            e.preventDefault();
+            scriptList.classList.remove('drag-over');
+            if (draggedPaletteBlock) {
+                scriptList.appendChild(createScriptBlock(draggedPaletteBlock));
+                draggedPaletteBlock = null;
+            }
+        });
+
+        document.getElementById('clear-script').addEventListener('click', () => {
+            isRunning = false;
+            scriptList.innerHTML = '';
+        });
+
         function resetSprite() {
             isRunning = false;
             state = { x: 0, y: 0, direction: 90 };
             speechBubble.style.display = 'none';
             updateSpriteVisual();
         }
+
         document.getElementById('reset-btn').addEventListener('click', resetSprite);
         document.getElementById('stop-btn').addEventListener('click', () => { isRunning = false; });
 
@@ -213,33 +381,41 @@
 
         const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+        function getBlockValue(block, fallback = '') {
+            const input = block.querySelector('input');
+            return input ? input.value : fallback;
+        }
+
         async function executeBlock(block) {
             if (!isRunning) return;
             block.classList.add('block-active');
             const type = block.dataset.type;
-            const val = block.dataset.val;
+            const val = getBlockValue(block);
 
             switch (type) {
-                case 'move':
-                    const steps = Number(val);
+                case 'move': {
+                    const steps = Number(val) || 0;
                     const rad = (state.direction - 90) * (Math.PI / 180);
                     state.x += Math.cos(rad) * steps;
                     state.y -= Math.sin(rad) * steps;
                     updateSpriteVisual();
                     await sleep(250);
                     break;
+                }
                 case 'turnRight':
-                    state.direction = (state.direction + Number(val)) % 360;
+                    state.direction = (state.direction + (Number(val) || 0)) % 360;
                     updateSpriteVisual();
                     await sleep(250);
                     break;
                 case 'turnLeft':
-                    state.direction = (state.direction - Number(val) + 360) % 360;
+                    state.direction = (state.direction - (Number(val) || 0) + 360) % 360;
                     updateSpriteVisual();
                     await sleep(250);
                     break;
                 case 'gotoCenter':
-                    state.x = 0; state.y = 0; state.direction = 90;
+                    state.x = 0;
+                    state.y = 0;
+                    state.direction = 90;
                     updateSpriteVisual();
                     await sleep(250);
                     break;
@@ -253,9 +429,10 @@
                     await sleep(200);
                     break;
                 case 'wait':
-                    await sleep(Number(val) * 1000);
+                    await sleep((Number(val) || 0) * 1000);
                     break;
             }
+
             block.classList.remove('block-active');
         }
 
@@ -269,7 +446,7 @@
                 if (!isRunning) break;
                 const current = blocks[i];
                 if (current.dataset.type === 'repeat') {
-                    const count = Number(current.dataset.val);
+                    const count = Math.max(0, Number(getBlockValue(current, 1)) || 0);
                     const remainingBlocks = blocks.slice(i + 1);
                     for (let r = 0; r < count; r++) {
                         if (!isRunning) break;
@@ -283,6 +460,7 @@
                     await executeBlock(current);
                 }
             }
+
             isRunning = false;
         });
     </script>
