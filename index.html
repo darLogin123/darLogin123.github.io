@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mini Scratch 網頁版</title>
+    <title>Mini Scratch 3.0 Studio</title>
     <style>
         * {
             box-sizing: border-box;
@@ -17,452 +17,1231 @@
             height: 100vh;
             display: flex;
             flex-direction: column;
+            overflow: hidden;
         }
+        /* 頂部列 */
         .topbar {
             background-color: #4d97ff;
             color: white;
-            padding: 10px 20px;
+            padding: 8px 18px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+            z-index: 20;
         }
-        .brand { font-size: 1.2rem; font-weight: bold; }
-        .controls button {
+        .brand { font-size: 1.15rem; font-weight: bold; }
+        .tabs {
+            display: flex;
+            gap: 6px;
+        }
+        .tab-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
             border: none;
-            padding: 8px 14px;
+            padding: 6px 14px;
             border-radius: 6px;
             font-weight: bold;
             cursor: pointer;
-            margin-left: 8px;
+        }
+        .tab-btn.active {
+            background: white;
+            color: #4d97ff;
+        }
+        .controls button {
+            border: none;
+            padding: 7px 13px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 6px;
         }
         .btn-flag { background-color: #4cbf56; color: white; }
         .btn-stop { background-color: #ec5959; color: white; }
         .btn-reset { background-color: #ffffff; color: #333; }
-        .workspace {
+
+        /* 主工作區 */
+        .main-layout {
             display: grid;
-            grid-template-columns: 270px 1fr 420px;
+            grid-template-columns: 1fr 400px;
             flex: 1;
             gap: 10px;
             padding: 10px;
             overflow: hidden;
         }
-        .palette, .script-area, .stage-area {
+
+        /* 左側分頁容器 */
+        .editor-panel {
             background: white;
             border-radius: 8px;
-            padding: 15px;
             border: 1px solid #cbd5e1;
             display: flex;
             flex-direction: column;
-            overflow-y: auto;
+            overflow: hidden;
         }
-        h3 { font-size: 1rem; margin-bottom: 10px; color: #475569; }
-        .hint { font-size: 0.8rem; color: #64748b; margin-bottom: 10px; }
-        .category { font-size: 0.8rem; font-weight: bold; color: #64748b; margin: 10px 0 5px; }
+        .tab-content {
+            display: none;
+            flex: 1;
+            overflow: hidden;
+        }
+        .tab-content.active {
+            display: flex;
+        }
 
-        .block {
-            padding: 9px 12px;
+        /* 積木程式區 */
+        .palette {
+            width: 245px;
+            border-right: 1px solid #e2e8f0;
+            padding: 12px;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+        .palette h4 { font-size: 0.95rem; margin-bottom: 6px; color: #475569; }
+        .hint { font-size: 0.78rem; color: #64748b; margin-bottom: 8px; line-height: 1.4; }
+        .category { font-size: 0.78rem; font-weight: bold; color: #64748b; margin: 10px 0 5px; }
+
+        .palette-block {
+            padding: 8px 10px;
             border-radius: 6px;
             color: white;
             font-weight: bold;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             margin-bottom: 6px;
             cursor: grab;
             user-select: none;
             box-shadow: 0 2px 0 rgba(0,0,0,0.2);
             display: flex;
-            justify-content: space-between;
+            align-items: center;
+            gap: 5px;
+        }
+        .palette-block:hover { filter: brightness(1.06); }
+
+        /* 自由拖放腳本畫布 */
+        .canvas-wrapper {
+            flex: 1;
+            position: relative;
+            overflow: auto;
+            background-color: #ffffff;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .canvas-toolbar {
+            position: sticky;
+            top: 8px;
+            left: 8px;
+            z-index: 15;
+            display: inline-flex;
+            gap: 6px;
+            padding: 4px 8px;
+            background: rgba(255,255,255,0.9);
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            margin: 8px;
+        }
+        .btn-small {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        #script-canvas {
+            position: relative;
+            width: 1400px;
+            height: 1200px;
+        }
+
+        /* 畫布上的積木 */
+        .workspace-block {
+            position: absolute;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: grab;
+            user-select: none;
+            box-shadow: 0 2px 0 rgba(0,0,0,0.22);
+            display: inline-flex;
             align-items: center;
             gap: 6px;
+            white-space: nowrap;
+            z-index: 5;
         }
-        .block:active { cursor: grabbing; }
-        .block:hover { filter: brightness(1.06); }
-        .block.dragging { opacity: 0.45; }
+        .workspace-block:active { cursor: grabbing; }
+        .workspace-block.dragging {
+            z-index: 100 !important;
+            opacity: 0.92;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.25);
+        }
+        .workspace-block.block-active {
+            outline: 3px solid #fde047;
+            box-shadow: 0 0 14px #fde047;
+        }
 
-        .event   { background-color: #ffbf00; color: #333; border-radius: 16px 16px 6px 6px; }
+        /* 積木顏色與形狀 */
+        .event {
+            background-color: #ffbf00;
+            color: #222;
+            border-radius: 18px 18px 6px 6px;
+        }
         .motion  { background-color: #4c97ff; }
         .looks   { background-color: #9966ff; }
         .control { background-color: #ffab19; }
 
+        /* 磁吸提示線 */
+        #snap-indicator {
+            position: absolute;
+            height: 5px;
+            width: 190px;
+            background: #22c55e;
+            border-radius: 3px;
+            box-shadow: 0 0 8px #22c55e;
+            pointer-events: none;
+            display: none;
+            z-index: 90;
+        }
+
         .val-input {
-            width: 56px;
-            padding: 2px 6px;
+            width: 50px;
+            padding: 2px 5px;
             border: none;
             border-radius: 999px;
             text-align: center;
             font-weight: bold;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             color: #222;
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255,255,255,0.95);
         }
-        .val-input.text-input { width: 84px; }
-
-        .area-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-        .btn-clear { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 4px; cursor: pointer; }
-
-        .script-list {
-            flex: 1;
-            background-color: #f8fafc;
-            border: 2px dashed #cbd5e1;
-            border-radius: 8px;
-            padding: 15px;
-            transition: border-color 0.15s, background-color 0.15s;
-        }
-        .script-list.drag-over {
-            border-color: #4c97ff;
-            background-color: #eff6ff;
-        }
-        .script-list .block { max-width: 340px; }
-        .block-active { outline: 3px solid #fde047; box-shadow: 0 0 12px #fde047; }
-        .delete-btn {
-            background: rgba(0,0,0,0.25);
+        .val-input.text-input { width: 80px; }
+        .del-x {
+            background: rgba(0,0,0,0.22);
             border: none;
             color: white;
             border-radius: 4px;
-            padding: 2px 6px;
+            padding: 1px 5px;
+            font-size: 0.72rem;
             cursor: pointer;
-            flex-shrink: 0;
+            margin-left: 4px;
         }
 
-        .stage {
-            width: 100%;
-            height: 320px;
-            background-color: #ffffff;
-            border: 2px solid #94a3b8;
+        /* 繪圖編輯器 (造型 / 背景) */
+        .paint-editor {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+            gap: 12px;
+            overflow-y: auto;
+        }
+        .paint-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            background: #f8fafc;
+            padding: 10px;
             border-radius: 8px;
+            border: 1px solid #cbd5e1;
+        }
+        .paint-tools label { font-size: 0.85rem; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+        .paint-canvas-box {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f1f5f9;
+            border-radius: 8px;
+            border: 2px dashed #cbd5e1;
+            padding: 10px;
+        }
+        canvas.draw-pad {
+            background: white;
+            border: 2px solid #64748b;
+            cursor: crosshair;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* 右側舞台與角色管理 */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow: hidden;
+        }
+        .stage-box {
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            padding: 10px;
+        }
+        .stage {
+            width: 376px;
+            height: 270px;
+            background-color: #ffffff;
+            background-size: cover;
+            background-position: center;
+            border: 2px solid #94a3b8;
+            border-radius: 6px;
             position: relative;
             overflow: hidden;
-            background-image:
-                linear-gradient(to right, #f1f5f9 1px, transparent 1px),
-                linear-gradient(to bottom, #f1f5f9 1px, transparent 1px);
-            background-size: 20px 20px;
+            margin: 0 auto;
         }
-        .sprite {
+        .sprite-obj {
             position: absolute;
             left: 50%;
             top: 50%;
             transform: translate(-50%, -50%) rotate(0deg);
-            transition: all 0.25s ease;
+            transition: transform 0.18s linear;
             display: flex;
             flex-direction: column;
             align-items: center;
+            cursor: pointer;
+            user-select: none;
         }
-        .cat-box { font-size: 48px; user-select: none; }
+        .sprite-obj.selected-on-stage {
+            outline: 2px dashed #4d97ff;
+            border-radius: 8px;
+        }
+        .sprite-visual {
+            width: 56px;
+            height: 56px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 44px;
+        }
+        .sprite-visual img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
         .speech-bubble {
             background: white;
             border: 2px solid #333;
-            border-radius: 12px;
-            padding: 4px 10px;
-            font-size: 0.85rem;
+            border-radius: 10px;
+            padding: 2px 8px;
+            font-size: 0.8rem;
             font-weight: bold;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
             white-space: nowrap;
             display: none;
         }
-        .status-bar { margin-top: 12px; background: #f1f5f9; padding: 8px 12px; border-radius: 6px; font-family: monospace; }
+        .status-bar {
+            margin-top: 8px;
+            background: #f1f5f9;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-family: monospace;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* 角色與背景管理區 */
+        .manager-box {
+            flex: 1;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .manager-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .sprite-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .sprite-card {
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 4px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            background: #f8fafc;
+            transition: all 0.15s;
+        }
+        .sprite-card.active {
+            border-color: #4d97ff;
+            background: #eff6ff;
+            box-shadow: 0 0 0 2px rgba(77,151,255,0.25);
+        }
+        .sprite-card .thumb {
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+        }
+        .sprite-card .thumb img {
+            max-height: 38px;
+            max-width: 38px;
+        }
+        .sprite-card .name {
+            font-size: 0.78rem;
+            font-weight: bold;
+            margin-top: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .card-del {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+            cursor: pointer;
+            line-height: 16px;
+        }
+        .preset-bar {
+            display: flex;
+            gap: 5px;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #e2e8f0;
+            flex-wrap: wrap;
+        }
+        .preset-btn {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .preset-btn:hover { background: #e2e8f0; }
     </style>
 </head>
 <body>
     <header class="topbar">
-        <div class="brand">Mini Scratch 積木編輯器</div>
+        <div class="brand">Mini Scratch 3.0 Studio</div>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="code-tab">🧩 程式積木</button>
+            <button class="tab-btn" data-tab="costume-tab">🎨 角色編輯器</button>
+            <button class="tab-btn" data-tab="backdrop-tab">🖼️ 背景編輯器</button>
+        </div>
         <div class="controls">
-            <button id="run-btn" class="btn-flag">⚑ 執行 (綠旗)</button>
+            <button id="run-btn" class="btn-flag">⚑ 執行</button>
             <button id="stop-btn" class="btn-stop">■ 停止</button>
-            <button id="reset-btn" class="btn-reset">↺ 重設角色</button>
+            <button id="reset-btn" class="btn-reset">↺ 重設</button>
         </div>
     </header>
 
-    <main class="workspace">
-        <aside class="palette">
-            <h3>積木清單</h3>
-            <p class="hint">拖曳積木到右邊腳本區，或直接點擊加入。</p>
+    <div class="main-layout">
+        <!-- 左側主要工作區 -->
+        <div class="editor-panel">
+            <!-- 分頁 1：積木程式 -->
+            <div id="code-tab" class="tab-content active">
+                <aside class="palette">
+                    <h4>積木清單</h4>
+                    <p class="hint">
+                        1. 拖曳積木到右邊畫布任意位置。<br>
+                        2. <b>動作積木</b>靠近其他積木下方會自動磁吸合併！<br>
+                        3. 拖動<b>事件積木</b>可整串一起移動。
+                    </p>
 
-            <div class="category">事件 (Events)</div>
-            <div class="block event" draggable="true" data-type="start">
-                <span>當 ⚑ 被點擊</span>
-            </div>
+                    <div class="category">事件 (Events)</div>
+                    <div class="palette-block event" data-type="start">
+                        <span>當 ⚑ 被點擊</span>
+                    </div>
 
-            <div class="category">動作 (Motion)</div>
-            <div class="block motion" draggable="true" data-type="move">
-                <span>移動</span>
-                <input class="val-input" type="number" value="40">
-                <span>點</span>
-            </div>
-            <div class="block motion" draggable="true" data-type="turnRight">
-                <span>右轉 ↻</span>
-                <input class="val-input" type="number" value="90">
-                <span>度</span>
-            </div>
-            <div class="block motion" draggable="true" data-type="turnLeft">
-                <span>左轉 ↺</span>
-                <input class="val-input" type="number" value="90">
-                <span>度</span>
-            </div>
-            <div class="block motion" draggable="true" data-type="gotoCenter">
-                <span>定位到 x:0 y:0</span>
-            </div>
+                    <div class="category">動作 (Motion)</div>
+                    <div class="palette-block motion" data-type="move">
+                        <span>移動</span>
+                        <input class="val-input" type="number" value="40">
+                        <span>點</span>
+                    </div>
+                    <div class="palette-block motion" data-type="turnRight">
+                        <span>右轉 ↻</span>
+                        <input class="val-input" type="number" value="90">
+                        <span>度</span>
+                    </div>
+                    <div class="palette-block motion" data-type="turnLeft">
+                        <span>左轉 ↺</span>
+                        <input class="val-input" type="number" value="90">
+                        <span>度</span>
+                    </div>
+                    <div class="palette-block motion" data-type="gotoCenter">
+                        <span>定位到 x:0 y:0</span>
+                    </div>
 
-            <div class="category">外觀 (Looks)</div>
-            <div class="block looks" draggable="true" data-type="say">
-                <span>說出</span>
-                <input class="val-input text-input" type="text" value="你好！">
-            </div>
-            <div class="block looks" draggable="true" data-type="clearSay">
-                <span>隱藏對話框</span>
-            </div>
+                    <div class="category">外觀 (Looks)</div>
+                    <div class="palette-block looks" data-type="say">
+                        <span>說出</span>
+                        <input class="val-input text-input" type="text" value="你好！">
+                    </div>
+                    <div class="palette-block looks" data-type="clearSay">
+                        <span>隱藏對話框</span>
+                    </div>
 
-            <div class="category">控制 (Control)</div>
-            <div class="block control" draggable="true" data-type="wait">
-                <span>等待</span>
-                <input class="val-input" type="number" step="0.1" value="0.5">
-                <span>秒</span>
-            </div>
-            <div class="block control" draggable="true" data-type="repeat">
-                <span>重複</span>
-                <input class="val-input" type="number" value="4">
-                <span>次 (以下積木)</span>
-            </div>
-        </aside>
+                    <div class="category">控制 (Control)</div>
+                    <div class="palette-block control" data-type="wait">
+                        <span>等待</span>
+                        <input class="val-input" type="number" step="0.1" value="0.5">
+                        <span>秒</span>
+                    </div>
+                    <div class="palette-block control" data-type="repeat">
+                        <span>重複</span>
+                        <input class="val-input" type="number" value="4">
+                        <span>次 (以下積木)</span>
+                    </div>
+                </aside>
 
-        <section class="script-area">
-            <div class="area-header">
-                <h3>程式腳本區</h3>
-                <button id="clear-script" class="btn-clear">清空積木</button>
-            </div>
-            <p class="hint">在腳本區內也能上下拖曳調整積木順序。</p>
-            <div id="script-list" class="script-list"></div>
-        </section>
-
-        <section class="stage-area">
-            <h3>舞台 (Stage)</h3>
-            <div class="stage" id="stage">
-                <div class="sprite" id="sprite">
-                    <div class="speech-bubble" id="speech-bubble"></div>
-                    <div class="cat-box">🐱</div>
+                <div class="canvas-wrapper" id="canvas-wrapper">
+                    <div class="canvas-toolbar">
+                        <span id="editing-sprite-label" style="font-size:0.82rem; font-weight:bold; color:#4d97ff;">目前編輯：小貓</span>
+                        <button id="clear-script" class="btn-small">清空當前角色積木</button>
+                    </div>
+                    <div id="script-canvas">
+                        <div id="snap-indicator"></div>
+                    </div>
                 </div>
             </div>
-            <div class="status-bar" id="status-bar">X: 0 | Y: 0 | 方向: 90°</div>
-        </section>
-    </main>
+
+            <!-- 分頁 2：角色編輯器 -->
+            <div id="costume-tab" class="tab-content">
+                <div class="paint-editor">
+                    <div class="paint-tools">
+                        <label>畫筆顏色：<input type="color" id="sprite-color" value="#ff8c1a"></label>
+                        <label>粗細：<input type="range" id="sprite-brush" min="2" max="24" value="6"></label>
+                        <button class="btn-small" id="sprite-eraser">橡皮擦</button>
+                        <button class="btn-small" id="sprite-clear-pad">清空畫布</button>
+                        <button class="btn-small" style="background:#4cbf56; color:white; border:none;" id="save-sprite-art">✔ 套用到目前角色</button>
+                    </div>
+                    <div class="paint-canvas-box">
+                        <canvas id="sprite-pad" class="draw-pad" width="240" height="240"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分頁 3：背景編輯器 -->
+            <div id="backdrop-tab" class="tab-content">
+                <div class="paint-editor">
+                    <div class="paint-tools">
+                        <label>畫筆顏色：<input type="color" id="bg-color" value="#38bdf8"></label>
+                        <label>粗細：<input type="range" id="bg-brush" min="2" max="40" value="14"></label>
+                        <button class="btn-small" id="bg-fill">填滿背景色</button>
+                        <button class="btn-small" id="bg-clear-pad">重設白底</button>
+                        <button class="btn-small" style="background:#4cbf56; color:white; border:none;" id="save-bg-art">✔ 套用到舞台背景</button>
+                    </div>
+                    <div class="paint-canvas-box">
+                        <canvas id="bg-pad" class="draw-pad" width="376" height="270"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右側舞台與角色清單 -->
+        <aside class="right-panel">
+            <div class="stage-box">
+                <div class="stage" id="stage"></div>
+                <div class="status-bar">
+                    <span id="status-name">角色: 小貓</span>
+                    <span id="status-pos">X: 0 | Y: 0 | 90°</span>
+                </div>
+            </div>
+
+            <div class="manager-box">
+                <div class="manager-header">
+                    <strong style="font-size:0.9rem; color:#475569;">角色清單 (點擊切換)</strong>
+                    <button class="btn-small" id="add-custom-sprite">+ 自訂手繪角色</button>
+                </div>
+                <div class="sprite-grid" id="sprite-grid"></div>
+
+                <div class="preset-bar">
+                    <span style="font-size:0.78rem; color:#64748b; width:100%;">快速新增預設角色：</span>
+                    <button class="preset-btn" data-emoji="🐱" data-name="小貓">🐱 小貓</button>
+                    <button class="preset-btn" data-emoji="🐶" data-name="小狗">🐶 小狗</button>
+                    <button class="preset-btn" data-emoji="🤖" data-name="機器人">🤖 機器人</button>
+                    <button class="preset-btn" data-emoji="🚀" data-name="火箭">🚀 火箭</button>
+                    <button class="preset-btn" data-emoji="👻" data-name="幽靈">👻 幽靈</button>
+                </div>
+            </div>
+        </aside>
+    </div>
 
     <script>
-        const scriptList = document.getElementById('script-list');
-        const sprite = document.getElementById('sprite');
-        const speechBubble = document.getElementById('speech-bubble');
-        const statusBar = document.getElementById('status-bar');
+        const BLOCK_HEIGHT = 38;
+        const SNAP_DISTANCE = 28;
 
-        let state = { x: 0, y: 0, direction: 90 };
+        const stage = document.getElementById('stage');
+        const scriptCanvas = document.getElementById('script-canvas');
+        const snapIndicator = document.getElementById('snap-indicator');
+        const spriteGrid = document.getElementById('sprite-grid');
+
         let isRunning = false;
-        let draggedPaletteBlock = null;
-        let draggedScriptBlock = null;
+        let nextBlockId = 1;
+        let nextSpriteId = 1;
 
-        // 防止輸入框被當成拖曳或點擊新增
-        function bindInputEvents(block) {
-            block.querySelectorAll('input').forEach(input => {
-                input.addEventListener('mousedown', e => e.stopPropagation());
-                input.addEventListener('click', e => e.stopPropagation());
-                input.addEventListener('dragstart', e => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                });
-            });
+        // 每個角色擁有獨立的座標、造型與積木資料
+        let sprites = [];
+        let activeSpriteId = null;
+
+        function getActiveSprite() {
+            return sprites.find(s => s.id === activeSpriteId);
         }
 
-        // 建立腳本區用的積木複本
-        function createScriptBlock(sourceBlock) {
-            const clone = sourceBlock.cloneNode(true);
-            clone.classList.remove('dragging');
-            clone.setAttribute('draggable', 'true');
-
-            // 同步輸入框的值
-            const srcInputs = sourceBlock.querySelectorAll('input');
-            const dstInputs = clone.querySelectorAll('input');
-            srcInputs.forEach((inp, idx) => {
-                if (dstInputs[idx]) dstInputs[idx].value = inp.value;
-            });
-
-            const delBtn = document.createElement('button');
-            delBtn.textContent = '✕';
-            delBtn.className = 'delete-btn';
-            delBtn.onclick = (e) => {
-                e.stopPropagation();
-                clone.remove();
+        // 建立新角色
+        function createSprite(name, emoji = '🐱', customImg = null) {
+            const id = 'sprite_' + (nextSpriteId++);
+            const offset = (sprites.length % 4) * 35;
+            const spriteData = {
+                id,
+                name,
+                emoji,
+                customImg,
+                x: offset,
+                y: 0,
+                direction: 90,
+                sayText: '',
+                blocks: [] // { id, type, val, x, y, nextId }
             };
-            clone.appendChild(delBtn);
-
-            bindInputEvents(clone);
-            attachScriptBlockDrag(clone);
-            return clone;
+            sprites.push(spriteData);
+            renderStageSprites();
+            selectSprite(id);
         }
 
-        // 腳本區內積木上下拖曳排序
-        function attachScriptBlockDrag(block) {
-            block.addEventListener('dragstart', (e) => {
-                draggedPaletteBlock = null;
-                draggedScriptBlock = block;
-                block.classList.add('dragging');
-                e.dataTransfer.effectAllowed = 'move';
-            });
+        // 切換選取的角色
+        function selectSprite(id) {
+            activeSpriteId = id;
+            const sp = getActiveSprite();
+            if (!sp) return;
+            document.getElementById('editing-sprite-label').textContent = `目前編輯：${sp.name}`;
+            renderSpriteList();
+            renderStageSprites();
+            renderWorkspaceBlocks();
+            updateStatusBar();
+        }
 
-            block.addEventListener('dragend', () => {
-                block.classList.remove('dragging');
-                draggedScriptBlock = null;
-            });
+        // 渲染右側角色卡片清單
+        function renderSpriteList() {
+            spriteGrid.innerHTML = '';
+            sprites.forEach(sp => {
+                const card = document.createElement('div');
+                card.className = 'sprite-card' + (sp.id === activeSpriteId ? ' active' : '');
+                card.onclick = () => selectSprite(sp.id);
 
-            block.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                if (!draggedScriptBlock || draggedScriptBlock === block) return;
-                const rect = block.getBoundingClientRect();
-                const before = e.clientY < rect.top + rect.height / 2;
-                scriptList.insertBefore(draggedScriptBlock, before ? block : block.nextSibling);
+                const thumb = document.createElement('div');
+                thumb.className = 'thumb';
+                if (sp.customImg) {
+                    const img = document.createElement('img');
+                    img.src = sp.customImg;
+                    thumb.appendChild(img);
+                } else {
+                    thumb.textContent = sp.emoji;
+                }
+
+                const nameEl = document.createElement('div');
+                nameEl.className = 'name';
+                nameEl.textContent = sp.name;
+
+                card.appendChild(thumb);
+                card.appendChild(nameEl);
+
+                if (sprites.length > 1) {
+                    const del = document.createElement('button');
+                    del.className = 'card-del';
+                    del.textContent = '×';
+                    del.onclick = (e) => {
+                        e.stopPropagation();
+                        sprites = sprites.filter(item => item.id !== sp.id);
+                        if (activeSpriteId === sp.id) {
+                            selectSprite(sprites[0].id);
+                        } else {
+                            renderSpriteList();
+                            renderStageSprites();
+                        }
+                    };
+                    card.appendChild(del);
+                }
+
+                spriteGrid.appendChild(card);
             });
         }
 
-        // 左側積木庫設定拖曳與點擊加入
-        document.querySelectorAll('.palette .block').forEach(block => {
-            bindInputEvents(block);
+        // 渲染舞台上的所有角色
+        function renderStageSprites() {
+            stage.innerHTML = '';
+            sprites.forEach(sp => {
+                const el = document.createElement('div');
+                el.className = 'sprite-obj' + (sp.id === activeSpriteId ? ' selected-on-stage' : '');
+                el.id = 'stage_' + sp.id;
+                el.onclick = () => selectSprite(sp.id);
 
-            block.addEventListener('dragstart', (e) => {
-                draggedScriptBlock = null;
-                draggedPaletteBlock = block;
-                block.classList.add('dragging');
-                e.dataTransfer.effectAllowed = 'copy';
+                const bubble = document.createElement('div');
+                bubble.className = 'speech-bubble';
+                if (sp.sayText) {
+                    bubble.textContent = sp.sayText;
+                    bubble.style.display = 'block';
+                }
+
+                const visual = document.createElement('div');
+                visual.className = 'sprite-visual';
+                if (sp.customImg) {
+                    const img = document.createElement('img');
+                    img.src = sp.customImg;
+                    visual.appendChild(img);
+                } else {
+                    visual.textContent = sp.emoji;
+                }
+
+                el.appendChild(bubble);
+                el.appendChild(visual);
+                stage.appendChild(el);
+                applySpriteTransform(sp);
             });
+        }
 
-            block.addEventListener('dragend', () => {
-                block.classList.remove('dragging');
-                draggedPaletteBlock = null;
-            });
-
-            block.addEventListener('click', () => {
-                scriptList.appendChild(createScriptBlock(block));
-            });
-        });
-
-        // 腳本區接收從左側拖進來的積木
-        scriptList.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            scriptList.classList.add('drag-over');
-        });
-
-        scriptList.addEventListener('dragleave', () => {
-            scriptList.classList.remove('drag-over');
-        });
-
-        scriptList.addEventListener('drop', (e) => {
-            e.preventDefault();
-            scriptList.classList.remove('drag-over');
-            if (draggedPaletteBlock) {
-                scriptList.appendChild(createScriptBlock(draggedPaletteBlock));
-                draggedPaletteBlock = null;
+        function applySpriteTransform(sp) {
+            const el = document.getElementById('stage_' + sp.id);
+            if (!el) return;
+            const cssAngle = sp.direction - 90;
+            el.style.transform = `translate(calc(-50% + ${sp.x}px), calc(-50% - ${sp.y}px)) rotate(${cssAngle}deg)`;
+            const bubble = el.querySelector('.speech-bubble');
+            if (bubble) {
+                bubble.textContent = sp.sayText;
+                bubble.style.display = sp.sayText ? 'block' : 'none';
             }
+            if (sp.id === activeSpriteId) updateStatusBar();
+        }
+
+        function updateStatusBar() {
+            const sp = getActiveSprite();
+            if (!sp) return;
+            document.getElementById('status-name').textContent = `角色: ${sp.name}`;
+            document.getElementById('status-pos').textContent = `X: ${Math.round(sp.x)} | Y: ${Math.round(sp.y)} | ${sp.direction}°`;
+        }
+
+        // ================= 積木畫布與磁吸系統 =================
+
+        const BLOCK_TEMPLATES = {
+            start:      { cls: 'event',   label: '當 ⚑ 被點擊', input: null },
+            move:       { cls: 'motion',  label: '移動', suffix: '點', input: 'number', def: 40 },
+            turnRight:  { cls: 'motion',  label: '右轉 ↻', suffix: '度', input: 'number', def: 90 },
+            turnLeft:   { cls: 'motion',  label: '左轉 ↺', suffix: '度', input: 'number', def: 90 },
+            gotoCenter: { cls: 'motion',  label: '定位到 x:0 y:0', input: null },
+            say:        { cls: 'looks',   label: '說出', suffix: '', input: 'text', def: '你好！' },
+            clearSay:   { cls: 'looks',   label: '隱藏對話框', input: null },
+            wait:       { cls: 'control', label: '等待', suffix: '秒', input: 'number', def: 0.5 },
+            repeat:     { cls: 'control', label: '重複', suffix: '次 (以下積木)', input: 'number', def: 4 }
+        };
+
+        // 取得某積木底下串接的所有積木陣列（含自己）
+        function getChain(blocks, headId) {
+            const chain = [];
+            let curr = blocks.find(b => b.id === headId);
+            const visited = new Set();
+            while (curr && !visited.has(curr.id)) {
+                visited.add(curr.id);
+                chain.push(curr);
+                curr = blocks.find(b => b.id === curr.nextId);
+            }
+            return chain;
+        }
+
+        // 重新排列整串積木的 Y 座標讓它們緊密相連
+        function alignChainPositions(blocks, headId) {
+            const chain = getChain(blocks, headId);
+            if (chain.length === 0) return;
+            const startX = chain[0].x;
+            const startY = chain[0].y;
+            chain.forEach((b, idx) => {
+                b.x = startX;
+                b.y = startY + idx * BLOCK_HEIGHT;
+            });
+        }
+
+        // 渲染目前角色的積木畫布
+        function renderWorkspaceBlocks() {
+            scriptCanvas.querySelectorAll('.workspace-block').forEach(el => el.remove());
+            const sp = getActiveSprite();
+            if (!sp) return;
+
+            sp.blocks.forEach(b => {
+                const tpl = BLOCK_TEMPLATES[b.type];
+                const el = document.createElement('div');
+                el.className = `workspace-block ${tpl.cls}`;
+                el.id = 'blk_' + b.id;
+                el.style.left = b.x + 'px';
+                el.style.top = b.y + 'px';
+
+                const span1 = document.createElement('span');
+                span1.textContent = tpl.label;
+                el.appendChild(span1);
+
+                if (tpl.input) {
+                    const inp = document.createElement('input');
+                    inp.className = 'val-input' + (tpl.input === 'text' ? ' text-input' : '');
+                    inp.type = tpl.input;
+                    if (b.type === 'wait') inp.step = '0.1';
+                    inp.value = b.val;
+                    inp.onmousedown = e => e.stopPropagation();
+                    inp.oninput = () => { b.val = inp.value; };
+                    el.appendChild(inp);
+
+                    if (tpl.suffix) {
+                        const span2 = document.createElement('span');
+                        span2.textContent = tpl.suffix;
+                        el.appendChild(span2);
+                    }
+                }
+
+                const del = document.createElement('button');
+                del.className = 'del-x';
+                del.textContent = '✕';
+                del.onmousedown = e => e.stopPropagation();
+                del.onclick = () => {
+                    // 斷開前面指過來的連結，並把後面接上
+                    const parent = sp.blocks.find(item => item.nextId === b.id);
+                    if (parent) {
+                        parent.nextId = b.nextId;
+                        alignChainPositions(sp.blocks, parent.id);
+                    }
+                    sp.blocks = sp.blocks.filter(item => item.id !== b.id);
+                    renderWorkspaceBlocks();
+                };
+                el.appendChild(del);
+
+                enableWorkspaceBlockDrag(el, b);
+                scriptCanvas.appendChild(el);
+            });
+        }
+
+        // 畫布上積木的自由拖曳 + 整串連動 + 磁吸合併
+        function enableWorkspaceBlockDrag(el, blockData) {
+            el.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+
+                const sp = getActiveSprite();
+                if (!sp) return;
+
+                // 如果此積木原本接在別人下面，拖動時先從上方拆開（但帶著自己下面的整串一起走！）
+                const parent = sp.blocks.find(item => item.nextId === blockData.id);
+                if (parent) {
+                    parent.nextId = null;
+                }
+
+                const chain = getChain(sp.blocks, blockData.id);
+                const chainIds = new Set(chain.map(c => c.id));
+                const startMouseX = e.clientX;
+                const startMouseY = e.clientY;
+                const origPositions = chain.map(c => ({ id: c.id, x: c.x, y: c.y }));
+
+                chain.forEach(c => {
+                    const dom = document.getElementById('blk_' + c.id);
+                    if (dom) dom.classList.add('dragging');
+                });
+
+                let snapTarget = null;
+
+                function onMouseMove(ev) {
+                    const dx = ev.clientX - startMouseX;
+                    const dy = ev.clientY - startMouseY;
+
+                    chain.forEach((c, idx) => {
+                        c.x = Math.max(0, origPositions[idx].x + dx);
+                        c.y = Math.max(0, origPositions[idx].y + dy);
+                        const dom = document.getElementById('blk_' + c.id);
+                        if (dom) {
+                            dom.style.left = c.x + 'px';
+                            dom.style.top = c.y + 'px';
+                        }
+                    });
+
+                    // 只有非「事件積木」可以吸到其他積木下方
+                    snapTarget = null;
+                    snapIndicator.style.display = 'none';
+
+                    if (blockData.type !== 'start') {
+                        for (const candidate of sp.blocks) {
+                            if (chainIds.has(candidate.id)) continue;
+                            const targetBottomX = candidate.x;
+                            const targetBottomY = candidate.y + BLOCK_HEIGHT;
+                            const dist = Math.hypot(blockData.x - targetBottomX, blockData.y - targetBottomY);
+                            if (dist < SNAP_DISTANCE) {
+                                snapTarget = candidate;
+                                snapIndicator.style.left = targetBottomX + 'px';
+                                snapIndicator.style.top = (targetBottomY - 2) + 'px';
+                                snapIndicator.style.display = 'block';
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                function onMouseUp() {
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                    snapIndicator.style.display = 'none';
+
+                    chain.forEach(c => {
+                        const dom = document.getElementById('blk_' + c.id);
+                        if (dom) dom.classList.remove('dragging');
+                    });
+
+                    // 放開時若有磁吸目標，將整串插入到目標積木下方
+                    if (snapTarget) {
+                        const oldNextId = snapTarget.nextId;
+                        snapTarget.nextId = blockData.id;
+                        const tailOfDragged = chain[chain.length - 1];
+                        if (oldNextId) {
+                            tailOfDragged.nextId = oldNextId;
+                        }
+                        // 找到整條串的最頂端並對齊位置
+                        let topNode = snapTarget;
+                        while (true) {
+                            const above = sp.blocks.find(item => item.nextId === topNode.id);
+                            if (!above) break;
+                            topNode = above;
+                        }
+                        alignChainPositions(sp.blocks, topNode.id);
+                        renderWorkspaceBlocks();
+                    }
+                }
+
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            });
+        }
+
+        // 從左側積木清單拖曳到右側畫布
+        document.querySelectorAll('.palette-block').forEach(pBlock => {
+            pBlock.querySelectorAll('input').forEach(inp => {
+                inp.addEventListener('mousedown', e => e.stopPropagation());
+            });
+
+            pBlock.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+
+                const sp = getActiveSprite();
+                if (!sp) return;
+
+                const type = pBlock.dataset.type;
+                const tpl = BLOCK_TEMPLATES[type];
+                const inp = pBlock.querySelector('input');
+                const val = inp ? inp.value : tpl.def;
+
+                // 建立一個暫時的跟隨滑鼠浮動積木
+                const ghost = pBlock.cloneNode(true);
+                ghost.style.position = 'fixed';
+                ghost.style.zIndex = '999';
+                ghost.style.pointerEvents = 'none';
+                ghost.style.opacity = '0.9';
+                document.body.appendChild(ghost);
+
+                function moveGhost(ev) {
+                    ghost.style.left = (ev.clientX - 40) + 'px';
+                    ghost.style.top = (ev.clientY - 18) + 'px';
+                }
+                moveGhost(e);
+
+                function dropGhost(ev) {
+                    document.removeEventListener('mousemove', moveGhost);
+                    document.removeEventListener('mouseup', dropGhost);
+                    ghost.remove();
+
+                    const wrapperRect = document.getElementById('canvas-wrapper').getBoundingClientRect();
+                    if (
+                        ev.clientX >= wrapperRect.left &&
+                        ev.clientX <= wrapperRect.right &&
+                        ev.clientY >= wrapperRect.top &&
+                        ev.clientY <= wrapperRect.bottom
+                    ) {
+                        const wrapper = document.getElementById('canvas-wrapper');
+                        let dropX = ev.clientX - wrapperRect.left + wrapper.scrollLeft - 40;
+                        let dropY = ev.clientY - wrapperRect.top + wrapper.scrollTop - 18;
+                        dropX = Math.max(10, dropX);
+                        dropY = Math.max(45, dropY);
+
+                        const newBlock = {
+                            id: nextBlockId++,
+                            type,
+                            val,
+                            x: dropX,
+                            y: dropY,
+                            nextId: null
+                        };
+
+                        // 檢查放開位置是否剛好靠近某個積木下方（自動合併）
+                        if (type !== 'start') {
+                            for (const candidate of sp.blocks) {
+                                const targetBottomX = candidate.x;
+                                const targetBottomY = candidate.y + BLOCK_HEIGHT;
+                                if (Math.hypot(dropX - targetBottomX, dropY - targetBottomY) < SNAP_DISTANCE) {
+                                    const oldNext = candidate.nextId;
+                                    candidate.nextId = newBlock.id;
+                                    newBlock.nextId = oldNext;
+                                    sp.blocks.push(newBlock);
+
+                                    let topNode = candidate;
+                                    while (true) {
+                                        const above = sp.blocks.find(item => item.nextId === topNode.id);
+                                        if (!above) break;
+                                        topNode = above;
+                                    }
+                                    alignChainPositions(sp.blocks, topNode.id);
+                                    renderWorkspaceBlocks();
+                                    return;
+                                }
+                            }
+                        }
+
+                        sp.blocks.push(newBlock);
+                        renderWorkspaceBlocks();
+                    }
+                }
+
+                document.addEventListener('mousemove', moveGhost);
+                document.addEventListener('mouseup', dropGhost);
+            });
         });
 
-        document.getElementById('clear-script').addEventListener('click', () => {
-            isRunning = false;
-            scriptList.innerHTML = '';
-        });
+        document.getElementById('clear-script').onclick = () => {
+            const sp = getActiveSprite();
+            if (!sp) return;
+            sp.blocks = [];
+            renderWorkspaceBlocks();
+        };
 
-        function resetSprite() {
-            isRunning = false;
-            state = { x: 0, y: 0, direction: 90 };
-            speechBubble.style.display = 'none';
-            updateSpriteVisual();
-        }
+        // ================= 執行積木引擎 =================
 
-        document.getElementById('reset-btn').addEventListener('click', resetSprite);
-        document.getElementById('stop-btn').addEventListener('click', () => { isRunning = false; });
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-        function updateSpriteVisual() {
-            const cssAngle = state.direction - 90;
-            sprite.style.transform = `translate(calc(-50% + ${state.x}px), calc(-50% - ${state.y}px)) rotate(${cssAngle}deg)`;
-            statusBar.textContent = `X: ${Math.round(state.x)} | Y: ${Math.round(state.y)} | 方向: ${state.direction}°`;
-        }
-
-        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-        function getBlockValue(block, fallback = '') {
-            const input = block.querySelector('input');
-            return input ? input.value : fallback;
-        }
-
-        async function executeBlock(block) {
+        async function runSingleBlock(sp, blk) {
             if (!isRunning) return;
-            block.classList.add('block-active');
-            const type = block.dataset.type;
-            const val = getBlockValue(block);
+            const dom = (sp.id === activeSpriteId) ? document.getElementById('blk_' + blk.id) : null;
+            if (dom) dom.classList.add('block-active');
 
-            switch (type) {
+            switch (blk.type) {
                 case 'move': {
-                    const steps = Number(val) || 0;
-                    const rad = (state.direction - 90) * (Math.PI / 180);
-                    state.x += Math.cos(rad) * steps;
-                    state.y -= Math.sin(rad) * steps;
-                    updateSpriteVisual();
-                    await sleep(250);
+                    const steps = Number(blk.val) || 0;
+                    const rad = (sp.direction - 90) * (Math.PI / 180);
+                    sp.x += Math.cos(rad) * steps;
+                    sp.y -= Math.sin(rad) * steps;
+                    applySpriteTransform(sp);
+                    await sleep(200);
                     break;
                 }
                 case 'turnRight':
-                    state.direction = (state.direction + (Number(val) || 0)) % 360;
-                    updateSpriteVisual();
-                    await sleep(250);
-                    break;
-                case 'turnLeft':
-                    state.direction = (state.direction - (Number(val) || 0) + 360) % 360;
-                    updateSpriteVisual();
-                    await sleep(250);
-                    break;
-                case 'gotoCenter':
-                    state.x = 0;
-                    state.y = 0;
-                    state.direction = 90;
-                    updateSpriteVisual();
-                    await sleep(250);
-                    break;
-                case 'say':
-                    speechBubble.textContent = val;
-                    speechBubble.style.display = 'block';
-                    await sleep(400);
-                    break;
-                case 'clearSay':
-                    speechBubble.style.display = 'none';
+                    sp.direction = (sp.direction + (Number(blk.val) || 0)) % 360;
+                    applySpriteTransform(sp);
                     await sleep(200);
                     break;
+                case 'turnLeft':
+                    sp.direction = (sp.direction - (Number(blk.val) || 0) + 360) % 360;
+                    applySpriteTransform(sp);
+                    await sleep(200);
+                    break;
+                case 'gotoCenter':
+                    sp.x = 0; sp.y = 0; sp.direction = 90;
+                    applySpriteTransform(sp);
+                    await sleep(200);
+                    break;
+                case 'say':
+                    sp.sayText = String(blk.val || '');
+                    applySpriteTransform(sp);
+                    await sleep(350);
+                    break;
+                case 'clearSay':
+                    sp.sayText = '';
+                    applySpriteTransform(sp);
+                    await sleep(150);
+                    break;
                 case 'wait':
-                    await sleep((Number(val) || 0) * 1000);
+                    await sleep((Number(blk.val) || 0) * 1000);
                     break;
             }
 
-            block.classList.remove('block-active');
+            if (dom) dom.classList.remove('block-active');
         }
 
-        document.getElementById('run-btn').addEventListener('click', async () => {
-            if (isRunning) return;
-            const blocks = Array.from(scriptList.querySelectorAll('.block'));
-            if (blocks.length === 0) return;
-            isRunning = true;
-
-            for (let i = 0; i < blocks.length; i++) {
+        async function executeSpriteChain(sp, startBlock) {
+            const chain = getChain(sp.blocks, startBlock.id);
+            for (let i = 1; i < chain.length; i++) {
                 if (!isRunning) break;
-                const current = blocks[i];
-                if (current.dataset.type === 'repeat') {
-                    const count = Math.max(0, Number(getBlockValue(current, 1)) || 0);
-                    const remainingBlocks = blocks.slice(i + 1);
-                    for (let r = 0; r < count; r++) {
+                const curr = chain[i];
+                if (curr.type === 'repeat') {
+                    const times = Math.max(0, Number(curr.val) || 0);
+                    const subBlocks = chain.slice(i + 1);
+                    for (let r = 0; r < times; r++) {
                         if (!isRunning) break;
-                        for (const subBlock of remainingBlocks) {
+                        for (const sub of subBlocks) {
                             if (!isRunning) break;
-                            await executeBlock(subBlock);
+                            await runSingleBlock(sp, sub);
                         }
                     }
                     break;
                 } else {
-                    await executeBlock(current);
+                    await runSingleBlock(sp, curr);
                 }
             }
+        }
 
+        document.getElementById('run-btn').onclick = async () => {
+            if (isRunning) return;
+            isRunning = true;
+
+            // 所有角色只要有「當 ⚑ 被點擊」積木，就同時執行其下方串接的積木
+            const tasks = [];
+            sprites.forEach(sp => {
+                const startBlocks = sp.blocks.filter(b => b.type === 'start');
+                startBlocks.forEach(sb => {
+                    tasks.push(executeSpriteChain(sp, sb));
+                });
+            });
+
+            await Promise.all(tasks);
             isRunning = false;
+        };
+
+        document.getElementById('stop-btn').onclick = () => { isRunning = false; };
+
+        document.getElementById('reset-btn').onclick = () => {
+            isRunning = false;
+            sprites.forEach((sp, idx) => {
+                sp.x = (idx % 4) * 35;
+                sp.y = 0;
+                sp.direction = 90;
+                sp.sayText = '';
+                applySpriteTransform(sp);
+            });
+        };
+
+        // ================= 分頁切換 =================
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            };
         });
+
+        // ================= 角色與背景小畫家 =================
+        function setupDrawingPad(canvasId, colorInputId, brushInputId) {
+            const pad = document.getElementById(canvasId);
+            const ctx = pad.getContext('2d');
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            let drawing = false;
+            let isEraser = false;
+
+            function getPos(e) {
+                const rect = pad.getBoundingClientRect();
+                return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            }
+
+            pad.addEventListener('mousedown', (e) => {
+                drawing = true;
+                const pos = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+            });
+
+            pad.addEventListener('mousemove', (e) => {
+                if (!drawing) return;
+                const pos = getPos(e);
+                ctx.lineWidth = document.getElementById(brushInputId).value;
+                if (isEraser) {
+                    ctx.globalCompositeOperation = 'destination-out';
+                } else {
+                    ctx.globalCompositeOperation = 'source-over';
+                    ctx.strokeStyle = document.getElementById(colorInputId).value;
+                }
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            });
+
+            window.addEventListener('mouseup', () => { drawing = false; });
+
+            return {
+                pad,
+                ctx,
+                setEraser: (val) => { isEraser = val; }
+            };
+        }
+
+        const spritePainter = setupDrawingPad('sprite-pad', 'sprite-color', 'sprite-brush');
+        document.getElementById('sprite-color').oninput = () => spritePainter.setEraser(false);
+        document.getElementById('sprite-eraser').onclick = () => spritePainter.setEraser(true);
+        document.getElementById('sprite-clear-pad').onclick = () => {
+            spritePainter.ctx.clearRect(0, 0, spritePainter.pad.width, spritePainter.pad.height);
+        };
+        document.getElementById('save-sprite-art').onclick = () => {
+            const sp = getActiveSprite();
+            if (!sp) return;
+            sp.customImg = spritePainter.pad.toDataURL('image/png');
+            renderSpriteList();
+            renderStageSprites();
+            alert(`已將手繪造型套用到「${sp.name}」！`);
+        };
+
+        const bgPainter = setupDrawingPad('bg-pad', 'bg-color', 'bg-brush');
+        bgPainter.ctx.fillStyle = '#ffffff';
+        bgPainter.ctx.fillRect(0, 0, bgPainter.pad.width, bgPainter.pad.height);
+
+        document.getElementById('bg-fill').onclick = () => {
+            bgPainter.setEraser(false);
+            bgPainter.ctx.globalCompositeOperation = 'source-over';
+            bgPainter.ctx.fillStyle = document.getElementById('bg-color').value;
+            bgPainter.ctx.fillRect(0, 0, bgPainter.pad.width, bgPainter.pad.height);
+        };
+        document.getElementById('bg-clear-pad').onclick = () => {
+            bgPainter.setEraser(false);
+            bgPainter.ctx.globalCompositeOperation = 'source-over';
+            bgPainter.ctx.fillStyle = '#ffffff';
+            bgPainter.ctx.fillRect(0, 0, bgPainter.pad.width, bgPainter.pad.height);
+        };
+        document.getElementById('save-bg-art').onclick = () => {
+            const bgUrl = bgPainter.pad.toDataURL('image/png');
+            stage.style.backgroundImage = `url(${bgUrl})`;
+            alert('已更新舞台背景！');
+        };
+
+        // ================= 快速新增角色 =================
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.onclick = () => {
+                createSprite(btn.dataset.name + nextSpriteId, btn.dataset.emoji);
+            };
+        });
+
+        document.getElementById('add-custom-sprite').onclick = () => {
+            const imgData = spritePainter.pad.toDataURL('image/png');
+            createSprite('自訂角色' + nextSpriteId, '🎨', imgData);
+            // 自動切到角色編輯器方便繼續畫
+            document.querySelector('[data-tab="costume-tab"]').click();
+        };
+
+        // 初始化預設小貓與範例積木
+        createSprite('小貓', '🐱');
+        const initSp = getActiveSprite();
+        initSp.blocks = [
+            { id: nextBlockId++, type: 'start', val: null, x: 40, y: 60, nextId: 2 },
+            { id: nextBlockId++, type: 'move', val: 50, x: 40, y: 60 + BLOCK_HEIGHT, nextId: 3 },
+            { id: nextBlockId++, type: 'say', val: '拖動我試試！', x: 40, y: 60 + BLOCK_HEIGHT * 2, nextId: null }
+        ];
+        renderWorkspaceBlocks();
     </script>
 </body>
 </html>
